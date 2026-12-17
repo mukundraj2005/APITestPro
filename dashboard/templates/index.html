@@ -290,10 +290,10 @@ body { background: var(--bg-0); color: var(--text-primary); font-family: var(--f
   body.nav-open .nav-scrim { display: block; }
   .main-content { margin-left: 0; width: 100%; }
   .top-bar { min-height: 58px; height: auto; padding: 8px 12px; gap: 8px; }
-  .top-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .top-bar-left { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
   .mobile-nav-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 38px; border: 1px solid var(--border-bright); border-radius: 8px; background: transparent; color: var(--text-primary); font-size: 18px; }
-  .page-title { font-size: 16px; }
-  .top-actions { gap: 6px; }
+  .page-title { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-actions { gap: 6px; flex: 0 0 auto; }
   .top-actions button { padding: 7px 9px; font-size: 11px; }
   .content-area { padding: 14px 12px; overflow-x: hidden; }
   .stat-card { padding: 14px; min-height: 88px; }
