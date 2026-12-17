@@ -7,6 +7,9 @@ import io
 import json
 import os
 import sys
+import time
+import threading
+from collections import defaultdict, deque
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -48,6 +51,58 @@ dashboard = Blueprint(
     template_folder='templates',
     static_folder='static',
 )
+
+_PUBLIC_WRITE_LIMITS = {
+    'dashboard.api_send': (15, 120, 60),
+    'dashboard.api_run_test_case': (15, 120, 60),
+    'dashboard.api_create_test_case': (15, 120, 60),
+    'dashboard.api_batch_run': (3, 20, 60),
+    'dashboard.api_seed_demo': (1, 4, 600),
+}
+_rate_events = defaultdict(deque)
+_rate_lock = threading.Lock()
+
+
+def _public_demo_enabled():
+    return os.environ.get('APITESTPRO_PUBLIC_DEMO', '').strip().lower() in {
+        '1', 'true', 'yes', 'on',
+    }
+
+
+@dashboard.before_request
+def limit_public_demo_writes():
+    """Apply per-client and aggregate limits to public demo write operations."""
+    if not _public_demo_enabled() or request.endpoint not in _PUBLIC_WRITE_LIMITS:
+        return None
+
+    client_limit, global_limit, window = _PUBLIC_WRITE_LIMITS[request.endpoint]
+    # X-Forwarded-For is provided by the hosting proxy. The aggregate bucket
+    # remains a backstop if a client forges that header.
+    client_ip = request.access_route[0] if request.access_route else request.remote_addr or 'unknown'
+    now = time.monotonic()
+    keys = ((request.endpoint, 'global'), (request.endpoint, client_ip))
+
+    with _rate_lock:
+        for key, limit in zip(keys, (global_limit, client_limit)):
+            events = _rate_events[key]
+            while events and now - events[0] >= window:
+                events.popleft()
+            if len(events) >= limit:
+                retry_after = max(1, int(window - (now - events[0])))
+                response = jsonify({'error': 'Public demo write limit reached. Please retry later.'})
+                response.status_code = 429
+                response.headers['Retry-After'] = str(retry_after)
+                return response
+
+        for key in keys:
+            _rate_events[key].append(now)
+
+        # Remove expired client buckets so forged X-Forwarded-For values cannot
+        # grow this in-process limiter without bound.
+        stale = [key for key, events in _rate_events.items() if not events]
+        for key in stale:
+            _rate_events.pop(key, None)
+    return None
 
 
 @dashboard.route('/')
@@ -235,6 +290,12 @@ def api_batch_run():
         return jsonify({'error': timeout_or_err}), 400
     timeout = timeout_or_err
 
+    if _public_demo_enabled():
+        if tc_ids is None:
+            tc_ids = [tc['id'] for tc in get_all_test_cases()[:10]]
+        elif len(tc_ids) > 10:
+            return jsonify({'error': 'Public demo batches are limited to 10 test cases'}), 400
+
     results = run_batch(tc_ids, timeout=timeout)
     return jsonify({
         'results': results,
@@ -303,7 +364,7 @@ def api_export_pdf():
 @dashboard.route('/api/reset', methods=['POST'])
 def api_reset():
     """Clear all stored requests, responses, and tests."""
-    if os.environ.get('APITESTPRO_PUBLIC_DEMO', '').strip().lower() in {'1', 'true', 'yes', 'on'}:
+    if _public_demo_enabled():
         return jsonify({'error': 'Reset is disabled on the public demo.'}), 403
     reset_data()
     return jsonify({'message': 'All data reset successfully'})

@@ -37,53 +37,69 @@ def run_batch(test_case_ids=None, delay_ms=200, timeout=15):
         cases = all_cases
 
     results = []
-    for tc in cases:
-        req = get_request_by_id(tc['request_id'])
-        if not req:
+    for index, tc in enumerate(cases):
+        try:
+            req = get_request_by_id(tc['request_id'])
+            if not req:
+                raise LookupError('Associated request not found')
+
+            url = normalize_url(req['url'])
+            headers = json.loads(req.get('headers') or '{}')
+            params = json.loads(req.get('params') or '{}')
+            body = req.get('body') or ''
+
+            response = send_request(
+                req['method'], url, headers=headers, params=params, body=body, timeout=timeout,
+            )
+
+            req_id = save_request(
+                req['name'], req['method'], url, headers, params, body,
+                req.get('collection', 'Default'),
+            )
+            resp_id = save_response(
+                req_id,
+                response.get('status_code'),
+                response.get('response_time'),
+                serialize_response_body(response.get('response_body')),
+                response.get('response_headers', {}),
+                response.get('error'),
+            )
+
+            assertions = json.loads(tc.get('assertions') or '[]')
+            passed, assertion_results = run_assertions(assertions, response)
+            save_test_result(tc['id'], passed, assertion_results, resp_id)
+
             results.append({
+                'test_case_id': tc['id'],
                 'test_case': tc['name'],
-                'error': 'Request not found',
-                'passed': False,
+                'method': req['method'],
+                'url': url,
+                'status_code': response.get('status_code'),
+                'response_time': response.get('response_time'),
+                'passed': passed,
+                'assertions': assertion_results,
+                'error': response.get('error'),
             })
-            continue
-
-        url = normalize_url(req['url'])
-        headers = json.loads(req.get('headers') or '{}')
-        params = json.loads(req.get('params') or '{}')
-        body = req.get('body') or ''
-
-        response = send_request(
-            req['method'], url, headers=headers, params=params, body=body, timeout=timeout,
-        )
-
-        req_id = save_request(
-            req['name'], req['method'], url, headers, params, body,
-            req.get('collection', 'Default'),
-        )
-        resp_id = save_response(
-            req_id,
-            response.get('status_code'),
-            response.get('response_time'),
-            serialize_response_body(response.get('response_body')),
-            response.get('response_headers', {}),
-            response.get('error'),
-        )
-
-        assertions = json.loads(tc.get('assertions') or '[]')
-        passed, assertion_results = run_assertions(assertions, response)
-        save_test_result(tc['id'], passed, assertion_results, resp_id)
-
-        results.append({
-            'test_case_id': tc['id'],
-            'test_case': tc['name'],
-            'method': req['method'],
-            'url': url,
-            'status_code': response.get('status_code'),
-            'response_time': response.get('response_time'),
-            'passed': passed,
-            'assertions': assertion_results,
-            'error': response.get('error'),
-        })
-        time.sleep(delay_ms / 1000)
+        except Exception as exc:
+            message = f'Test case could not be completed: {exc}'
+            try:
+                save_test_result(
+                    tc.get('id'), False,
+                    [{'type': 'execution_error', 'passed': False, 'message': message}],
+                    None,
+                )
+            except Exception:
+                # Keep later batch items running even if persistence is also unavailable.
+                pass
+            results.append({
+                'test_case_id': tc.get('id'),
+                'test_case': tc.get('name', 'Unknown test case'),
+                'passed': False,
+                'assertions': [],
+                'error': message,
+            })
+        if index < len(cases) - 1 and delay_ms > 0:
+            time.sleep(delay_ms / 1000)
 
     return results
+

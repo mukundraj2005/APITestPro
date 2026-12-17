@@ -27,6 +27,8 @@ The built-in **mock REST API** provides 17+ endpoints (users, products, orders, 
 
 ## Features
 
+- Responsive dashboard navigation and layouts for desktop, tablet, and phone widths
+
 ### API Testing
 - Request builder: **GET, POST, PUT, DELETE, PATCH** (plus HEAD for metadata-only checks)
 - Body support for POST, PUT, and PATCH (JSON or raw)
@@ -47,6 +49,7 @@ The built-in **mock REST API** provides 17+ endpoints (users, products, orders, 
 
 ### Automation
 - Batch runner with selectable test cases
+- A failed test case is recorded and does not stop later cases in the batch
 - Demo seed loads requests, test cases, and runs tests automatically
 
 ### Analytics & Visualization
@@ -187,5 +190,5 @@ MIT — use freely for learning, portfolios, and internal tooling.
 
 ## Public Demo Deployment
 
-For deployment instructions and the public-demo safety configuration, see [DEPLOYMENT.md](DEPLOYMENT.md). The included `render.yaml` is configured for Render. SQLite uses the host filesystem by default; set `APITESTPRO_DB_PATH` to choose a different file. Free hosting may reset local data after rebuilds or restarts. Stored HTTP response bodies are capped at 2 MB. Do not enter real credentials or private data in a public demo.
+For deployment instructions and the public-demo safety configuration, see [DEPLOYMENT.md](DEPLOYMENT.md). The included `render.yaml` is configured for Render. Public demo write routes use per-client and aggregate rate limits, and batch runs are capped at 10 cases per request. SQLite uses the host filesystem by default; set `APITESTPRO_DB_PATH` to choose a different file. Free hosting may reset local data after rebuilds or restarts. Stored HTTP response bodies are capped at 2 MB. Do not enter real credentials or private data in a public demo.
 

@@ -8,6 +8,7 @@ This package is prepared for deployment as a portfolio/demo website on Render.
 - `Procfile` provides an equivalent production start command for other Python hosts.
 - `APITESTPRO_PUBLIC_DEMO=true` limits outbound API testing to APITestPro's built-in `/mock/` routes. This is important because the application is public and does not include user authentication. It prevents the website from acting as an open server-side request proxy.
 - The destructive `/api/reset` endpoint is disabled in public demo mode.
+- Public write routes have per-client and aggregate rate limits; public batches are capped at 10 test cases.
 - The app has a `/healthz` health endpoint and a 256 KB request-size limit.
 - TLS certificate verification is enabled for normal local development requests.
 
