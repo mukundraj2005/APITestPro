@@ -315,10 +315,13 @@ body { background: var(--bg-0); color: var(--text-primary); font-family: var(--f
   .toast-msg { min-width: 0; width: 100%; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .top-actions button { padding: 7px; }
   .top-actions button i { margin: 0; }
   .top-actions button .action-label { display: none; }
+}
+
+@media (max-width: 380px) {
   .content-area { padding-left: 9px; padding-right: 9px; }
   .stat-card { padding: 11px; }
 }
@@ -364,8 +367,8 @@ body { background: var(--bg-0); color: var(--text-primary); font-family: var(--f
       <div class="page-title" id="top-page-title">Dashboard</div>
     </div>
     <div class="top-actions">
-      <button class="btn-ghost" onclick="refreshPage()"><i class="bi bi-arrow-clockwise"></i> <span class="action-label">Refresh</span></button>
-      <button class="btn-cyber" onclick="seedDemo()"><i class="bi bi-database-fill-add"></i> <span class="action-label">Load Demo</span></button>
+      <button class="btn-ghost" aria-label="Refresh page" onclick="refreshPage()"><i class="bi bi-arrow-clockwise"></i> <span class="action-label">Refresh</span></button>
+      <button class="btn-cyber" aria-label="Load demo data" onclick="seedDemo()"><i class="bi bi-database-fill-add"></i> <span class="action-label">Load Demo</span></button>
     </div>
   </div>
   <div class="content-area">
