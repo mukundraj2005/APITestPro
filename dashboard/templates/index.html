@@ -1201,6 +1201,7 @@ function setupChartRefresh(page) {
 
 // ─── MOCK APIS ────────────────────────────────────────────────────────────────
 const MOCK_ENDPOINTS = [
+  { method:'POST', path:'/mock/reset', desc:'Restore sample mock data' },
   { method:'GET', path:'/mock/health', desc:'Server health check' },
   { method:'GET', path:'/mock/users', desc:'Get all users' },
   { method:'GET', path:'/mock/users/1', desc:'Get user by ID' },
@@ -1314,3 +1315,4 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+

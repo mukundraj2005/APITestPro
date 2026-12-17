@@ -9,7 +9,10 @@ import json
 import os
 import sqlite3
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'apitestpro.db')
+DB_PATH = os.environ.get(
+    'APITESTPRO_DB_PATH',
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), 'apitestpro.db'),
+)
 
 
 def get_conn():
@@ -19,14 +22,16 @@ def get_conn():
     Returns:
         sqlite3.Connection: Database connection.
     """
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute('PRAGMA foreign_keys = ON')
+    conn.execute('PRAGMA busy_timeout = 10000')
     return conn
 
 
 def init_db():
     """Create tables and seed default collection if missing."""
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    os.makedirs(os.path.dirname(DB_PATH) or '.', exist_ok=True)
     conn = get_conn()
     conn.cursor().executescript('''
         CREATE TABLE IF NOT EXISTS requests (
@@ -282,3 +287,4 @@ def reset_data():
         conn.execute(f"DELETE FROM {table}")
     conn.commit()
     conn.close()
+

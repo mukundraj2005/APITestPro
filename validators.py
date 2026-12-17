@@ -6,17 +6,15 @@ numeric fields. Returns (is_valid, error_message) tuples for API responses.
 """
 
 import json
-import re
+import math
+from urllib.parse import urlsplit
 
 VALID_METHODS = frozenset({'GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'})
 VALID_ASSERTION_TYPES = frozenset({
     'status_eq', 'status_in', 'response_time_lt',
     'body_contains_key', 'body_contains_text', 'body_value_eq', 'no_error',
 })
-URL_PATTERN = re.compile(
-    r'^https?://[^\s/$.?#].[^\s]*$',
-    re.IGNORECASE,
-)
+MAX_ASSERTIONS = 50
 
 
 def validate_method(method):
@@ -31,7 +29,7 @@ def validate_method(method):
     method = method.strip().upper()
     if method not in VALID_METHODS:
         return False, f'Invalid HTTP method: {method}'
-    return True, ''
+    return True, method
 
 
 def validate_url(url):
@@ -46,11 +44,24 @@ def validate_url(url):
     url = url.strip()
     if not url:
         return False, 'URL cannot be empty'
-    if not url.startswith(('http://', 'https://')):
+    if not url.lower().startswith(('http://', 'https://')):
         url = 'http://' + url
     if len(url) > 2048:
         return False, 'URL exceeds maximum length (2048 characters)'
-    if not URL_PATTERN.match(url):
+    try:
+        parsed = urlsplit(url)
+        # Accessing port validates malformed port strings as well.
+        _ = parsed.port
+        valid = (
+            parsed.scheme.lower() in {'http', 'https'}
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and not any(ord(ch) < 32 or ch.isspace() for ch in url)
+        )
+    except ValueError:
+        valid = False
+    if not valid:
         return False, 'Invalid URL format'
     return True, url
 
@@ -133,6 +144,8 @@ def validate_assertions(assertions):
         return True, ''
     if not isinstance(assertions, list):
         return False, 'Assertions must be a list'
+    if len(assertions) > MAX_ASSERTIONS:
+        return False, f'At most {MAX_ASSERTIONS} assertions are allowed'
     for idx, assertion in enumerate(assertions):
         if not isinstance(assertion, dict):
             return False, f'Assertion #{idx + 1} must be an object'
@@ -141,8 +154,23 @@ def validate_assertions(assertions):
             return False, f'Unknown assertion type: {atype}'
         if atype in ('status_eq', 'status_in', 'response_time_lt') and assertion.get('value') in (None, ''):
             return False, f'Assertion "{atype}" requires a value'
-        if atype == 'body_value_eq' and not assertion.get('key'):
-            return False, 'body_value_eq assertion requires a key'
+        if atype in ('status_eq', 'status_in'):
+            values = str(assertion.get('value')).split(',')
+            try:
+                codes = [int(value.strip()) for value in values]
+                if not codes or any(code < 100 or code > 599 for code in codes):
+                    raise ValueError
+            except (TypeError, ValueError):
+                return False, f'Assertion "{atype}" requires valid HTTP status codes'
+        if atype == 'response_time_lt':
+            try:
+                threshold = float(assertion['value'])
+                if not math.isfinite(threshold) or threshold < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                return False, 'response_time_lt requires a finite, non-negative number'
+        if atype in ('body_value_eq', 'body_contains_key') and not str(assertion.get('key', assertion.get('value', ''))).strip():
+            return False, f'{atype} assertion requires a key'
     return True, ''
 
 
@@ -154,7 +182,12 @@ def validate_timeout(timeout):
         tuple: (is_valid, timeout_int_or_error_message)
     """
     try:
-        timeout = int(timeout)
+        if isinstance(timeout, bool):
+            raise ValueError
+        numeric = float(timeout)
+        if not math.isfinite(numeric) or not numeric.is_integer():
+            raise ValueError
+        timeout = int(numeric)
     except (TypeError, ValueError):
         return False, 'Timeout must be a number'
     if timeout < 1 or timeout > 120:
@@ -176,3 +209,4 @@ def validate_request_id(request_id):
     if rid < 1:
         return False, 'request_id must be a positive integer'
     return True, ''
+

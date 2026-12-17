@@ -12,7 +12,7 @@ import requests
 
 def _try_internal_mock_request(method, url, headers, params, body):
     """
-  Route /mock/* calls through Flask test client when app is importable.
+  Route /mock/* calls through Flask's in-process dispatcher.
 
   Enables batch tests without a separate HTTP listener on port 5000.
 
@@ -24,7 +24,6 @@ def _try_internal_mock_request(method, url, headers, params, body):
         return None
     try:
         from main import app
-        client = app.test_client()
         kwargs = {'headers': headers or {}, 'query_string': params or {}}
         if body and method.upper() in ('POST', 'PUT', 'PATCH'):
             if isinstance(body, dict):
@@ -35,11 +34,8 @@ def _try_internal_mock_request(method, url, headers, params, body):
                 except (json.JSONDecodeError, ValueError):
                     kwargs['data'] = body
         start = time.time()
-        resp = client.open(
-            path=parsed.path,
-            method=method.upper(),
-            **kwargs,
-        )
+        with app.test_request_context(path=parsed.path, method=method.upper(), **kwargs):
+            resp = app.full_dispatch_request()
         elapsed = round((time.time() - start) * 1000, 2)
         try:
             resp_body = resp.get_json()
@@ -95,7 +91,9 @@ def send_request(method, url, headers=None, params=None, body=None, timeout=15):
     public_demo = os.environ.get('APITESTPRO_PUBLIC_DEMO', '').strip().lower() in {'1', 'true', 'yes', 'on'}
     if public_demo:
         parsed = urlparse(str(url))
-        if not parsed.path.startswith('/mock/'):
+        if parsed.scheme not in {'http', 'https'} or not (
+            parsed.path == '/mock' or parsed.path.startswith('/mock/')
+        ):
             result['error'] = (
                 'This public portfolio demo only allows the built-in mock API endpoints. '
                 'Run APITestPro locally to test external APIs.'
@@ -109,6 +107,7 @@ def send_request(method, url, headers=None, params=None, body=None, timeout=15):
     if internal is not None:
         return internal
 
+    resp = None
     try:
         start = time.time()
         kwargs = {
@@ -116,9 +115,10 @@ def send_request(method, url, headers=None, params=None, body=None, timeout=15):
             'params': params,
             'timeout': timeout,
             'verify': True,
+            'stream': True,
         }
 
-        if body and method.upper() in ('POST', 'PUT', 'PATCH'):
+        if body is not None and method.upper() in ('POST', 'PUT', 'PATCH'):
             if isinstance(body, dict):
                 kwargs['json'] = body
             elif isinstance(body, str) and body.strip():
@@ -133,20 +133,26 @@ def send_request(method, url, headers=None, params=None, body=None, timeout=15):
         result['status_code'] = resp.status_code
         result['response_time'] = elapsed
         result['response_headers'] = dict(resp.headers)
-        result['size'] = len(resp.content or b'')
-
-        if not resp.content:
+        content = bytearray()
+        too_large = False
+        for chunk in resp.iter_content(chunk_size=65536):
+            content.extend(chunk)
+            if len(content) > 2 * 1024 * 1024:
+                too_large = True
+                break
+        result['size'] = len(content)
+        if too_large:
+            result['error'] = 'Response exceeds the 2 MB storage limit'
             result['response_body'] = None
-            result['error'] = result.get('error') or (
-                'Empty response body' if resp.status_code >= 400 else None
-            )
+        elif not content:
+            result['response_body'] = None
         else:
+            resp._content = bytes(content)
             try:
                 result['response_body'] = resp.json()
             except (json.JSONDecodeError, ValueError):
                 text = resp.text
                 result['response_body'] = text if text else None
-
     except requests.exceptions.ConnectionError:
         result['error'] = (
             f"Connection Error: Could not reach {url}. Is the server running?"
@@ -161,5 +167,9 @@ def send_request(method, url, headers=None, params=None, body=None, timeout=15):
         result['error'] = f'Request failed: {exc}'
     except Exception as exc:
         result['error'] = f'Unexpected error: {exc}'
+    finally:
+        if resp is not None:
+            resp.close()
 
     return result
+

@@ -22,7 +22,7 @@ app = Flask(
     static_folder=os.path.join(os.path.dirname(__file__), 'dashboard', 'static'),
 )
 
-app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024  # 1 MB request limit
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024  # 256 KB request limit
 app.register_blueprint(dashboard)
 app.register_blueprint(mock)
 
@@ -34,7 +34,7 @@ def healthz():
 
 @app.errorhandler(413)
 def request_entity_too_large(_error):
-    return jsonify({'error': 'Request body exceeds the 1 MB demo limit'}), 413
+    return jsonify({'error': 'Request body exceeds the 256 KB demo limit'}), 413
 
 
 # Initialize database at import time so gunicorn/wsgi workers have schema ready
@@ -49,3 +49,4 @@ if __name__ == '__main__':
     print("  Dashboard: http://localhost:5000")
     print("=" * 60 + "\n")
     app.run(debug=False, host='0.0.0.0', port=int(os.environ.get('PORT', '5000')))
+

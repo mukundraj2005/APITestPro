@@ -16,7 +16,7 @@ The built-in **mock REST API** provides 17+ endpoints (users, products, orders, 
 
 | Layer | Technology |
 |--------|------------|
-| Backend | Python 3.9+, Flask 3, flask-cors |
+| Backend | Python 3.9+, Flask 3 |
 | Database | SQLite (`database/apitestpro.db`) |
 | HTTP Client | `requests` |
 | PDF Reports | ReportLab |
@@ -72,7 +72,7 @@ The built-in **mock REST API** provides 17+ endpoints (users, products, orders, 
 ## Project Structure
 
 ```
-apitestpro_fixed/
+APITestPro/
 ├── main.py                 # App entry point
 ├── analytics.py            # Analytics & anomaly logic
 ├── validators.py           # Input validation
@@ -98,7 +98,7 @@ apitestpro_fixed/
 ### Install & start
 
 ```bash
-cd apitestpro_fixed
+cd APITestPro
 pip install -r requirements.txt
 python main.py
 ```
@@ -107,6 +107,15 @@ Open **http://localhost:5000**
 
 Click **Load Demo** to seed sample requests, test cases, and run the demo suite.
 
+### Run the automated tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The suite uses a temporary SQLite database and does not alter the local demo database.
+
 ### Mock API
 
 Base path: `http://localhost:5000/mock/`
@@ -114,6 +123,7 @@ Base path: `http://localhost:5000/mock/`
 | Method | Endpoint | Notes |
 |--------|----------|--------|
 | GET | `/mock/health` | Health check |
+| POST | `/mock/reset` | Restore in-memory sample users, products, and orders |
 | GET/POST | `/mock/users` | List / create users |
 | GET/PUT/DELETE | `/mock/users/:id` | CRUD by id |
 | POST | `/mock/login` | `rohan@example.com` / `password123` |
@@ -128,12 +138,7 @@ Base path: `http://localhost:5000/mock/`
 
 ## Screenshots
 
-<!-- Add screenshots of Dashboard, Analytics, and API Tester here -->
-| Page | Placeholder |
-|------|-------------|
-| Dashboard | `docs/screenshots/dashboard.png` |
-| Analytics | `docs/screenshots/analytics.png` |
-| API Tester | `docs/screenshots/tester.png` |
+Screenshots are not included in this source package. The live demo is available at <https://apitestpro-demo.onrender.com> when deployed.
 
 ---
 
@@ -182,4 +187,5 @@ MIT — use freely for learning, portfolios, and internal tooling.
 
 ## Public Demo Deployment
 
-For deployment instructions and the public-demo safety configuration, see [DEPLOYMENT.md](DEPLOYMENT.md). The included `render.yaml` is configured for Render.
+For deployment instructions and the public-demo safety configuration, see [DEPLOYMENT.md](DEPLOYMENT.md). The included `render.yaml` is configured for Render. SQLite uses the host filesystem by default; set `APITESTPRO_DB_PATH` to choose a different file. Free hosting may reset local data after rebuilds or restarts. Stored HTTP response bodies are capped at 2 MB. Do not enter real credentials or private data in a public demo.
+

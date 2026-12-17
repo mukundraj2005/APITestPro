@@ -194,8 +194,9 @@ def api_run_test_case(tc_id):
     timeout = 15
     if payload.get('timeout') is not None:
         ok, timeout_or_err = validate_timeout(payload.get('timeout'))
-        if ok:
-            timeout = timeout_or_err
+        if not ok:
+            return jsonify({'error': timeout_or_err}), 400
+        timeout = timeout_or_err
 
     response = send_request(
         req['method'], url, headers=headers, params=params, body=body, timeout=timeout,
@@ -223,12 +224,16 @@ def api_batch_run():
     """Run batch automation for selected or all test cases."""
     data = request.get_json(silent=True) or {}
     tc_ids = data.get('test_case_ids')
+    if tc_ids is not None and (
+        not isinstance(tc_ids, list)
+        or any(not isinstance(item, int) or isinstance(item, bool) or item < 1 for item in tc_ids)
+    ):
+        return jsonify({'error': 'test_case_ids must be a list of positive integers'}), 400
     timeout = data.get('timeout', 15)
     ok, timeout_or_err = validate_timeout(timeout)
     if not ok:
-        timeout = 15
-    else:
-        timeout = timeout_or_err
+        return jsonify({'error': timeout_or_err}), 400
+    timeout = timeout_or_err
 
     results = run_batch(tc_ids, timeout=timeout)
     return jsonify({
@@ -249,8 +254,8 @@ def api_analytics():
 def api_history():
     """Return request history."""
     try:
-        limit = min(int(request.args.get('limit', 50)), 500)
-    except ValueError:
+        limit = max(1, min(int(request.args.get('limit', 50)), 500))
+    except (TypeError, ValueError):
         limit = 50
     return jsonify(get_history(limit))
 
@@ -259,8 +264,8 @@ def api_history():
 def api_export_csv():
     """Download full test history as CSV."""
     try:
-        limit = min(int(request.args.get('limit', 500)), 5000)
-    except ValueError:
+        limit = max(1, min(int(request.args.get('limit', 500)), 5000))
+    except (TypeError, ValueError):
         limit = 500
 
     rows = get_csv_export(limit=limit)
@@ -368,3 +373,4 @@ def api_seed_demo():
         'requests': len(demo_requests),
         'test_cases': len(demo_tests),
     })
+
