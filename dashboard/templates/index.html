@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APITestPro — Advanced API Testing Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg-0: #080c14;
+  --bg-1: #0d1421;
+  --bg-2: #111827;
+  --bg-3: #1a2233;
+  --bg-card: #131c2e;
+  --border: #1e2d45;
+  --border-bright: #2a3f5f;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --accent3: #10b981;
+  --accent4: #f59e0b;
+  --danger: #ef4444;
+  --text-primary: #e2e8f0;
+  --text-secondary: #8899aa;
+  --text-muted: #4a6080;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui: 'Syne', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg-0); color: var(--text-primary); font-family: var(--font-ui); min-height: 100vh; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: 240px;
+  background: var(--bg-1); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; z-index: 100;
+  padding: 0;
+}
+.sidebar-brand {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+.brand-name span { color: var(--accent); }
+.brand-version { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+
+.nav-section { padding: 16px 12px 4px; font-size: 10px; font-weight: 700;
+  letter-spacing: 1.5px; color: var(--text-muted); text-transform: uppercase; }
+.nav-item {
+  margin: 2px 8px; border-radius: 8px; cursor: pointer;
+  padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 600; color: var(--text-secondary);
+  transition: all 0.15s; border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--bg-3); color: var(--text-primary); }
+.nav-item.active {
+  background: rgba(0,212,255,0.08); color: var(--accent);
+  border-color: rgba(0,212,255,0.2);
+}
+.nav-item i { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-footer { margin-top: auto; padding: 12px; }
+.mock-status {
+  background: var(--bg-3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px; font-size: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent3); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── MAIN CONTENT ── */
+.main-content { margin-left: 240px; min-height: 100vh; }
+.top-bar {
+  height: 60px; background: var(--bg-1); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; position: sticky; top: 0; z-index: 50;
+}
+.page-title { font-size: 18px; font-weight: 800; }
+.top-actions { display: flex; gap: 8px; }
+
+.content-area { padding: 24px; }
+
+/* ── CARDS ── */
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
+.card-header-custom {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.8px;
+}
+.card-body-custom { padding: 18px; }
+
+/* ── STAT CARDS ── */
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.cyan::before { background: var(--accent); }
+.stat-card.purple::before { background: var(--accent2); }
+.stat-card.green::before { background: var(--accent3); }
+.stat-card.amber::before { background: var(--accent4); }
+.stat-card.red::before { background: var(--danger); }
+.stat-number { font-size: 32px; font-weight: 800; font-family: var(--font-mono); line-height: 1; }
+.stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.8px; }
+.stat-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 40px; opacity: 0.08; }
+
+/* ── BUTTONS ── */
+.btn-cyber {
+  background: linear-gradient(135deg, var(--accent), #0099cc);
+  border: none; color: #000; font-weight: 700; font-family: var(--font-ui);
+  border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer;
+  transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-cyber:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,255,0.3); }
+.btn-ghost {
+  background: transparent; border: 1px solid var(--border-bright); color: var(--text-secondary);
+  font-weight: 600; font-family: var(--font-ui); border-radius: 8px; padding: 8px 16px; font-size: 13px;
+  cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger-soft {
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--danger);
+  font-weight: 600; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer;
+  transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-danger-soft:hover { background: rgba(239,68,68,0.2); }
+.btn-success-soft {
+  background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--accent3);
+  font-weight: 600; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; transition: all 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-success-soft:hover { background: rgba(16,185,129,0.2); }
+
+/* ── FORM ELEMENTS ── */
+.form-control-dark {
+  background: var(--bg-0) !important; border: 1px solid var(--border) !important;
+  color: var(--text-primary) !important; font-family: var(--font-mono); font-size: 13px;
+  border-radius: 8px; padding: 8px 12px; width: 100%; transition: border-color 0.15s;
+}
+.form-control-dark:focus { border-color: var(--accent) !important; outline: none !important; box-shadow: 0 0 0 3px rgba(0,212,255,0.1) !important; }
+.form-control-dark::placeholder { color: var(--text-muted); }
+.form-label-dark { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; display: block; }
+
+.method-select {
+  background: var(--bg-0); border: 1px solid var(--border); color: var(--text-primary);
+  border-radius: 8px; padding: 8px 12px; font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  cursor: pointer; min-width: 100px;
+}
+.method-select option { background: var(--bg-2); }
+.method-GET { color: #3b82f6; }
+.method-POST { color: #10b981; }
+.method-PUT { color: #f59e0b; }
+.method-DELETE { color: #ef4444; }
+.method-PATCH { color: #c084fc; }
+
+/* ── RESPONSE PANEL ── */
+.response-panel {
+  background: var(--bg-0); border: 1px solid var(--border); border-radius: 10px;
+  font-family: var(--font-mono); font-size: 12px; min-height: 200px; max-height: 450px; overflow-y: auto;
+}
+.response-header {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.status-badge {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  padding: 3px 10px; border-radius: 6px; border: 1px solid;
+}
+.status-2xx { background: rgba(16,185,129,0.1); color: var(--accent3); border-color: rgba(16,185,129,0.3); }
+.status-4xx { background: rgba(239,68,68,0.1); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+.status-5xx { background: rgba(245,158,11,0.1); color: var(--accent4); border-color: rgba(245,158,11,0.3); }
+.status-err { background: rgba(239,68,68,0.1); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+.time-badge { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.response-body { padding: 14px; white-space: pre-wrap; color: var(--text-primary); line-height: 1.6; }
+
+/* ── KV EDITOR ── */
+.kv-row { display: grid; grid-template-columns: 1fr 1fr 36px; gap: 6px; margin-bottom: 6px; align-items: center; }
+.kv-row input { background: var(--bg-0); border: 1px solid var(--border); color: var(--text-primary); border-radius: 6px; padding: 6px 10px; font-family: var(--font-mono); font-size: 12px; width: 100%; }
+.kv-row input:focus { border-color: var(--accent); outline: none; }
+.kv-del { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.kv-del:hover { border-color: var(--danger); color: var(--danger); }
+
+/* ── TABLES ── */
+.table-dark-custom { width: 100%; border-collapse: separate; border-spacing: 0; }
+.table-dark-custom th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.table-dark-custom td { padding: 11px 14px; border-bottom: 1px solid rgba(30,45,69,0.5); font-size: 13px; vertical-align: middle; }
+.table-dark-custom tr:hover td { background: rgba(255,255,255,0.02); }
+.table-dark-custom tr:last-child td { border-bottom: none; }
+
+/* ── METHOD PILL ── */
+.method-pill { font-size: 10px; font-weight: 800; font-family: var(--font-mono); padding: 3px 8px; border-radius: 5px; display: inline-block; }
+.mp-GET { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.mp-POST { background: rgba(16,185,129,0.15); color: #34d399; }
+.mp-PUT { background: rgba(245,158,11,0.15); color: #fbbf24; }
+.mp-DELETE { background: rgba(239,68,68,0.15); color: #f87171; }
+.mp-PATCH { background: rgba(168,85,247,0.15); color: #c084fc; }
+.mp-HEAD { background: rgba(148,163,184,0.15); color: #94a3b8; }
+
+/* ── ASSERTIONS ── */
+.assertion-row { display: grid; grid-template-columns: 160px 1fr 1fr 36px; gap: 6px; margin-bottom: 6px; align-items: center; }
+.assertion-row select, .assertion-row input { background: var(--bg-0); border: 1px solid var(--border); color: var(--text-primary); border-radius: 6px; padding: 6px 10px; font-family: var(--font-mono); font-size: 12px; width: 100%; }
+.assertion-row select:focus, .assertion-row input:focus { border-color: var(--accent); outline: none; }
+
+/* ── PASS/FAIL ── */
+.badge-pass { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px; font-family: var(--font-mono); }
+.badge-fail { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px; font-family: var(--font-mono); }
+
+/* ── TABS ── */
+.tab-bar { display: flex; border-bottom: 1px solid var(--border); padding: 0 18px; }
+.tab-btn { padding: 10px 14px; font-size: 12px; font-weight: 700; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; letter-spacing: 0.5px; transition: all 0.15s; }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-btn:hover { color: var(--text-primary); }
+.tab-pane { display: none; padding: 16px; }
+.tab-pane.active { display: block; }
+
+/* ── LOADING / TOAST ── */
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(0,212,255,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast-msg { background: var(--bg-3); border: 1px solid var(--border-bright); border-radius: 10px; padding: 12px 16px; font-size: 13px; min-width: 240px; display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.toast-success { border-left: 3px solid var(--accent3); }
+.toast-error { border-left: 3px solid var(--danger); }
+.toast-info { border-left: 3px solid var(--accent); }
+
+/* ── HISTORY URL ── */
+.url-cell { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+
+/* ── PAGES ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+.empty-state i { font-size: 48px; display: block; margin-bottom: 12px; opacity: 0.4; }
+.empty-state p { font-size: 14px; }
+
+/* ── COLLECTION BADGE ── */
+.coll-badge { background: rgba(124,58,237,0.12); color: #a78bfa; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-family: var(--font-mono); }
+
+/* ── MOCK API LIST ── */
+.mock-endpoint { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-0); border-radius: 7px; margin-bottom: 6px; cursor: pointer; transition: background 0.12s; }
+.mock-endpoint:hover { background: var(--bg-3); }
+.mock-endpoint .path { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); flex: 1; }
+.mock-endpoint .desc { font-size: 11px; color: var(--text-muted); }
+
+/* ── RESULT ITEM ── */
+.result-item { background: var(--bg-0); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+.result-header { padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.result-assertions { padding: 0 14px 12px; display: none; }
+.result-assertions.show { display: block; }
+.assertion-result { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 12px; font-family: var(--font-mono); border-bottom: 1px solid rgba(30,45,69,0.5); }
+.assertion-result:last-child { border-bottom: none; }
+.ai { font-size: 13px; }
+.ai.pass { color: var(--accent3); }
+.ai.fail { color: var(--danger); }
+
+.anomaly-row { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.35); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; }
+.anomaly-row strong { color: var(--danger); }
+.refresh-badge { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">⚡</div>
+    <div>
+      <div class="brand-name">API<span>Test</span>Pro</div>
+      <div class="brand-version">v2.0.0</div>
+    </div>
+  </div>
+  <div class="nav-section">Main</div>
+  <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')"><i class="bi bi-grid-1x2"></i> Dashboard</div>
+  <div class="nav-item" data-page="tester" onclick="showPage('tester')"><i class="bi bi-send"></i> API Tester</div>
+  <div class="nav-section">Testing</div>
+  <div class="nav-item" data-page="testcases" onclick="showPage('testcases')"><i class="bi bi-check2-square"></i> Test Cases</div>
+  <div class="nav-item" data-page="automation" onclick="showPage('automation')"><i class="bi bi-lightning-charge"></i> Automation</div>
+  <div class="nav-section">Data</div>
+  <div class="nav-item" data-page="analytics" onclick="showPage('analytics')"><i class="bi bi-bar-chart-line"></i> Analytics</div>
+  <div class="nav-item" data-page="history" onclick="showPage('history')"><i class="bi bi-clock-history"></i> History</div>
+  <div class="nav-section">Config</div>
+  <div class="nav-item" data-page="mockapis" onclick="showPage('mockapis')"><i class="bi bi-server"></i> Mock APIs</div>
+  <div class="nav-item" data-page="settings" onclick="showPage('settings')"><i class="bi bi-gear"></i> Settings</div>
+  <div class="sidebar-footer">
+    <div class="mock-status">
+      <div class="status-dot"></div>
+      <span style="font-size:12px;color:var(--text-secondary)">Mock Server Active</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="top-bar">
+    <div class="page-title" id="top-page-title">Dashboard</div>
+    <div class="top-actions">
+      <button class="btn-ghost" onclick="refreshPage()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+      <button class="btn-cyber" onclick="seedDemo()"><i class="bi bi-database-fill-add"></i> Load Demo</button>
+    </div>
+  </div>
+  <div class="content-area">
+
+    <!-- ═══════════════════ DASHBOARD PAGE ═══════════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="stat-card cyan">
+            <div class="stat-number" id="stat-total">0</div>
+            <div class="stat-label">Total Requests</div>
+            <i class="bi bi-send stat-icon"></i>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="stat-card green">
+            <div class="stat-number" id="stat-success">0</div>
+            <div class="stat-label">Successful</div>
+            <i class="bi bi-check-circle stat-icon"></i>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="stat-card red">
+            <div class="stat-number" id="stat-failed">0</div>
+            <div class="stat-label">Failed</div>
+            <i class="bi bi-x-circle stat-icon"></i>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="stat-card amber">
+            <div class="stat-number" id="stat-avg-time">0ms</div>
+            <div class="stat-label">Avg Response</div>
+            <i class="bi bi-stopwatch stat-icon"></i>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="stat-card purple">
+            <div class="stat-number" id="stat-tests">0</div>
+            <div class="stat-label">Tests Run</div>
+            <i class="bi bi-check2-all stat-icon"></i>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="stat-card green">
+            <div class="stat-number" id="stat-pass-rate">0%</div>
+            <div class="stat-label">Pass Rate</div>
+            <i class="bi bi-trophy stat-icon"></i>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-8">
+          <div class="card">
+            <div class="card-header-custom"><span>Response Time Trend (last 50 runs)</span><span class="refresh-badge" id="dash-refresh-label">Auto-refresh 30s</span></div>
+            <div class="card-body-custom" style="height:220px"><canvas id="dash-line-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header-custom">7-Day Performance</div>
+            <div class="card-body-custom" style="height:220px"><canvas id="dash-7day-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3 mb-3" id="anomaly-section" style="display:none">
+        <div class="col-12">
+          <div class="card" style="border-color:rgba(239,68,68,0.4)">
+            <div class="card-header-custom" style="color:var(--danger)">⚠ Response Time Anomalies (&gt;2× average)</div>
+            <div class="card-body-custom" id="anomaly-list"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-8">
+          <div class="card">
+            <div class="card-header-custom"><span>Recent Activity</span><button class="btn-ghost" style="padding:4px 10px;font-size:11px" onclick="showPage('history')">View All</button></div>
+            <div class="card-body-custom p-0">
+              <table class="table-dark-custom" id="recent-table">
+                <thead><tr><th>Method</th><th>Name / URL</th><th>Status</th><th>Time</th><th>When</th></tr></thead>
+                <tbody id="recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header-custom">Success Rate</div>
+            <div class="card-body-custom d-flex align-items-center justify-content-center" style="min-height:200px">
+              <canvas id="donut-chart" width="200" height="200"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ API TESTER PAGE ═══════════════════ -->
+    <div class="page" id="page-tester">
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="card mb-3">
+            <div class="card-header-custom">Request Builder</div>
+            <div class="card-body-custom">
+              <!-- URL Bar -->
+              <div class="d-flex gap-2 mb-3">
+                <select class="method-select" id="req-method" onchange="updateMethodColor()">
+                  <option class="method-GET">GET</option>
+                  <option class="method-POST">POST</option>
+                  <option class="method-PUT">PUT</option>
+                  <option class="method-DELETE">DELETE</option>
+                  <option class="method-PATCH">PATCH</option>
+                  <option class="method-HEAD">HEAD</option>
+                </select>
+                <input type="text" class="form-control-dark flex-1" id="req-url" placeholder="https://api.example.com/endpoint or http://localhost:5000/mock/users" style="flex:1">
+                <button class="btn-cyber" id="send-btn" onclick="sendRequest()"><i class="bi bi-send"></i> Send</button>
+              </div>
+              <!-- Request Name -->
+              <div class="d-flex gap-2 mb-3">
+                <div style="flex:1">
+                  <label class="form-label-dark">Request Name</label>
+                  <input type="text" class="form-control-dark" id="req-name" placeholder="My Request">
+                </div>
+                <div style="width:140px">
+                  <label class="form-label-dark">Collection</label>
+                  <input type="text" class="form-control-dark" id="req-collection" value="Default">
+                </div>
+              </div>
+              <!-- Tabs -->
+              <div class="tab-bar">
+                <div class="tab-btn active" onclick="switchTab('req','headers')">Headers</div>
+                <div class="tab-btn" onclick="switchTab('req','params')">Params</div>
+                <div class="tab-btn" onclick="switchTab('req','body')">Body</div>
+              </div>
+              <div id="req-tab-headers" class="tab-pane active">
+                <div id="headers-kv"></div>
+                <button class="btn-ghost" style="font-size:11px;padding:4px 10px" onclick="addKVRow('headers-kv')"><i class="bi bi-plus"></i> Add Header</button>
+              </div>
+              <div id="req-tab-params" class="tab-pane">
+                <div id="params-kv"></div>
+                <button class="btn-ghost" style="font-size:11px;padding:4px 10px" onclick="addKVRow('params-kv')"><i class="bi bi-plus"></i> Add Param</button>
+              </div>
+              <div id="req-tab-body" class="tab-pane">
+                <textarea class="form-control-dark" id="req-body" rows="6" placeholder='{"key": "value"}'></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- RESPONSE -->
+          <div class="card">
+            <div class="card-header-custom"><span>Response</span><span id="res-meta"></span></div>
+            <div class="response-panel" id="response-panel">
+              <div class="empty-state"><i class="bi bi-arrow-up-circle"></i><p>Send a request to see the response</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIDEBAR: Quick Mock APIs -->
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-header-custom">Quick Mock Endpoints</div>
+            <div class="card-body-custom p-2">
+              <div id="quick-mocks"></div>
+            </div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header-custom">Save as Test Case</div>
+            <div class="card-body-custom">
+              <div id="save-test-area" style="display:none">
+                <label class="form-label-dark">Test Case Name</label>
+                <input type="text" class="form-control-dark mb-2" id="tc-save-name" placeholder="My Test Case">
+                <div id="save-assertions"></div>
+                <button class="btn-ghost" style="font-size:11px;padding:4px 10px;margin-bottom:8px" onclick="addAssertionRow('save-assertions')"><i class="bi bi-plus"></i> Add Assertion</button>
+                <br>
+                <button class="btn-success-soft" onclick="saveTestCase()"><i class="bi bi-floppy"></i> Save Test Case</button>
+              </div>
+              <div id="save-test-hint" style="color:var(--text-muted);font-size:13px">Send a request first to save it as a test case.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ TEST CASES PAGE ═══════════════════ -->
+    <div class="page" id="page-testcases">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div></div>
+        <div class="d-flex gap-2">
+          <button class="btn-ghost" onclick="loadTestCases()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+          <button class="btn-cyber" onclick="showPage('tester')"><i class="bi bi-plus"></i> New Test Case</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header-custom">All Test Cases</div>
+        <div class="card-body-custom p-0">
+          <table class="table-dark-custom">
+            <thead><tr><th>Name</th><th>Request</th><th>Method</th><th>Assertions</th><th>Collection</th><th>Actions</th></tr></thead>
+            <tbody id="test-cases-tbody"></tbody>
+          </table>
+          <div id="test-cases-empty" class="empty-state" style="display:none"><i class="bi bi-check2-square"></i><p>No test cases yet. Create one from the API Tester.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ AUTOMATION PAGE ═══════════════════ -->
+    <div class="page" id="page-automation">
+      <div class="row g-3">
+        <div class="col-md-5">
+          <div class="card">
+            <div class="card-header-custom">Batch Runner</div>
+            <div class="card-body-custom">
+              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">Select test cases to run in sequence. Leave all unchecked to run everything.</p>
+              <div id="automation-tc-list" style="max-height:300px;overflow-y:auto;margin-bottom:16px"></div>
+              <div class="d-flex gap-2">
+                <button class="btn-cyber" onclick="runBatch()" id="run-batch-btn"><i class="bi bi-lightning-charge"></i> Run Batch</button>
+                <button class="btn-ghost" onclick="loadAutomationPage()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-7">
+          <div class="card">
+            <div class="card-header-custom"><span>Batch Results</span><span id="batch-summary"></span></div>
+            <div class="card-body-custom" id="batch-results-area">
+              <div class="empty-state"><i class="bi bi-lightning"></i><p>Run batch to see results here</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ ANALYTICS PAGE ═══════════════════ -->
+    <div class="page" id="page-analytics">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="refresh-badge">Charts auto-refresh every 30 seconds</span>
+        <div class="d-flex gap-2">
+          <button class="btn-ghost" onclick="exportPDF()"><i class="bi bi-file-pdf"></i> Export PDF</button>
+          <button class="btn-ghost" onclick="exportHistory()"><i class="bi bi-download"></i> Export CSV</button>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header-custom">Response Time Trend (last 50 runs)</div>
+            <div class="card-body-custom" style="height:250px"><canvas id="line-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header-custom">Status Code Distribution</div>
+            <div class="card-body-custom" style="height:250px"><canvas id="status-dist-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header-custom">Pass vs Fail by Endpoint</div>
+            <div class="card-body-custom" style="height:240px"><canvas id="endpoint-pie-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="card">
+            <div class="card-header-custom">Avg Response Time per Endpoint</div>
+            <div class="card-body-custom" style="height:240px"><canvas id="endpoint-bar-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header-custom">7-Day Performance Trend</div>
+            <div class="card-body-custom" style="height:220px"><canvas id="seven-day-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header-custom">All Status Codes</div>
+            <div class="card-body-custom" style="height:220px"><canvas id="bar-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header-custom">Test Pass Rate</div>
+            <div class="card-body-custom d-flex align-items-center justify-content-center" style="min-height:180px">
+              <canvas id="donut-chart2" width="160" height="160"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="card">
+            <div class="card-header-custom">Summary Statistics</div>
+            <div class="card-body-custom" id="analytics-summary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ HISTORY PAGE ═══════════════════ -->
+    <div class="page" id="page-history">
+      <div class="d-flex gap-2 mb-3 align-items-center">
+        <input type="text" class="form-control-dark" id="history-search" placeholder="Search by URL or method..." style="max-width:320px" oninput="filterHistory()">
+        <button class="btn-ghost" onclick="loadHistory()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+        <button class="btn-ghost" onclick="exportHistory()"><i class="bi bi-download"></i> Export CSV</button>
+      </div>
+      <div class="card">
+        <div class="card-body-custom p-0">
+          <table class="table-dark-custom">
+            <thead><tr><th>Method</th><th>Name</th><th>URL</th><th>Status</th><th>Time</th><th>Collection</th><th>When</th></tr></thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+          <div id="history-empty" class="empty-state" style="display:none"><i class="bi bi-clock-history"></i><p>No history yet. Send some requests first!</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ MOCK APIS PAGE ═══════════════════ -->
+    <div class="page" id="page-mockapis">
+      <div class="row g-3">
+        <div class="col-md-12">
+          <div class="card mb-3" style="border-color:rgba(0,212,255,0.2);background:rgba(0,212,255,0.03)">
+            <div class="card-body-custom d-flex align-items-center gap-12" style="gap:16px">
+              <i class="bi bi-server" style="font-size:28px;color:var(--accent)"></i>
+              <div>
+                <div style="font-size:15px;font-weight:700">Built-in Mock API Server</div>
+                <div style="font-size:13px;color:var(--text-secondary);margin-top:2px">All endpoints are available at <code style="color:var(--accent);font-family:var(--font-mono)">/mock/</code> — click any endpoint to load it in the tester.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3" id="mock-api-grid"></div>
+    </div>
+
+    <!-- ═══════════════════ SETTINGS PAGE ═══════════════════ -->
+    <div class="page" id="page-settings">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header-custom">Application Settings</div>
+            <div class="card-body-custom">
+              <label class="form-label-dark">Base URL (for relative paths)</label>
+              <input type="text" class="form-control-dark mb-3" id="setting-baseurl" value="" placeholder="http://localhost:5000">
+              <label class="form-label-dark">Request Timeout (seconds)</label>
+              <input type="number" class="form-control-dark mb-3" id="setting-timeout" value="15" min="1" max="120">
+              <button class="btn-cyber" onclick="saveSettings()"><i class="bi bi-floppy"></i> Save Settings</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header-custom">Data Management</div>
+            <div class="card-body-custom">
+              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">Load demo data to explore the tool, or reset all data to start fresh.</p>
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn-cyber" onclick="seedDemo()"><i class="bi bi-database-fill-add"></i> Load Demo Data</button>
+                <button class="btn-danger-soft" onclick="confirmReset()"><i class="bi bi-trash3"></i> Reset All Data</button>
+              </div>
+            </div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header-custom">About</div>
+            <div class="card-body-custom">
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.7">
+                <strong style="color:var(--text-primary)">APITestPro v2.0</strong><br>
+                Advanced API Testing Platform<br>
+                Built with Flask + Python + Bootstrap<br>
+                <span style="color:var(--accent)">Mock APIs · Test Engine · Automation · Analytics</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- content-area -->
+</div><!-- main-content -->
+
+<div id="toast-container"></div>
+
+<script>
+const BASE = window.location.origin;
+let currentRequestId = null;
+let donutChart = null, donutChart2 = null, lineChart = null, barChart = null;
+let dashLineChart = null, dash7DayChart = null, statusDistChart = null;
+let endpointPieChart = null, endpointBarChart = null, sevenDayChart = null;
+let historyData = [];
+let chartRefreshTimer = null;
+
+function getSettings() {
+  try {
+    return JSON.parse(localStorage.getItem('apitestpro_settings') || '{}');
+  } catch { return {}; }
+}
+function getTimeoutSec() {
+  const s = getSettings();
+  const t = parseInt(s.timeout, 10);
+  return (t >= 1 && t <= 120) ? t : 15;
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const nav = document.querySelector(`.nav-item[data-page="${name}"]`);
+  if (nav) nav.classList.add('active');
+  setupChartRefresh(name);
+  const titles = { dashboard:'Dashboard', tester:'API Tester', testcases:'Test Cases',
+    automation:'Automation Runner', analytics:'Analytics', history:'Request History',
+    mockapis:'Mock API Server', settings:'Settings' };
+  document.getElementById('top-page-title').textContent = titles[name] || name;
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'testcases') loadTestCases();
+  if (name === 'history') loadHistory();
+  if (name === 'analytics') loadAnalytics();
+  if (name === 'automation') loadAutomationPage();
+  if (name === 'mockapis') renderMockApiPage();
+  if (name === 'tester') renderQuickMocks();
+}
+
+function refreshPage() {
+  const active = document.querySelector('.page.active');
+  if (active) showPage(active.id.replace('page-',''));
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast-msg toast-${type}`;
+  const icons = { success:'✓', error:'✗', info:'ℹ' };
+  el.innerHTML = `<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─── KV EDITOR ───────────────────────────────────────────────────────────────
+function addKVRow(containerId, key='', val='') {
+  const c = document.getElementById(containerId);
+  const row = document.createElement('div');
+  row.className = 'kv-row';
+  row.innerHTML = `<input type="text" placeholder="Key" value="${key}"><input type="text" placeholder="Value" value="${val}"><button class="kv-del" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>`;
+  c.appendChild(row);
+}
+function getKVPairs(containerId) {
+  const pairs = {};
+  document.querySelectorAll(`#${containerId} .kv-row`).forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    if (inputs[0].value.trim()) pairs[inputs[0].value.trim()] = inputs[1].value.trim();
+  });
+  return pairs;
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(prefix, tab) {
+  document.querySelectorAll(`[id^="${prefix}-tab-"]`).forEach(p => p.classList.remove('active'));
+  document.querySelectorAll(`[onclick*="switchTab('${prefix}']`).forEach(b => b.classList.remove('active'));
+  document.getElementById(`${prefix}-tab-${tab}`).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ─── METHOD COLOR ─────────────────────────────────────────────────────────────
+function updateMethodColor() {
+  const sel = document.getElementById('req-method');
+  sel.style.color = {
+    GET:'#60a5fa', POST:'#34d399', PUT:'#fbbf24', DELETE:'#f87171', PATCH:'#c084fc', HEAD:'#94a3b8'
+  }[sel.value] || 'var(--text-primary)';
+}
+
+// ─── SEND REQUEST ─────────────────────────────────────────────────────────────
+async function sendRequest() {
+  const btn = document.getElementById('send-btn');
+  const url = document.getElementById('req-url').value.trim();
+  if (!url) { toast('URL is required', 'error'); return; }
+  btn.innerHTML = '<div class="spinner"></div> Sending...';
+  btn.disabled = true;
+  const payload = {
+    method: document.getElementById('req-method').value,
+    url, name: document.getElementById('req-name').value || `${document.getElementById('req-method').value} ${url}`,
+    collection: document.getElementById('req-collection').value || 'Default',
+    headers: getKVPairs('headers-kv'),
+    params: getKVPairs('params-kv'),
+    body: document.getElementById('req-body').value,
+    timeout: getTimeoutSec()
+  };
+  try {
+    const res = await fetch(`${BASE}/api/send`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) { toast(data.error || 'Request failed', 'error'); return; }
+    renderResponse(data);
+    currentRequestId = data.request_id;
+    document.getElementById('save-test-area').style.display = 'block';
+    document.getElementById('save-test-hint').style.display = 'none';
+    document.getElementById('tc-save-name').value = payload.name + ' - Test';
+    toast(`${data.status_code || 'Error'} · ${data.response_time || 0}ms`, data.status_code >= 200 && data.status_code < 300 ? 'success' : 'error');
+  } catch(e) { toast('Request failed: ' + e.message, 'error'); }
+  btn.innerHTML = '<i class="bi bi-send"></i> Send'; btn.disabled = false;
+}
+
+function renderResponse(data) {
+  const panel = document.getElementById('response-panel');
+  let statusClass = 'status-2xx';
+  if (!data.status_code) statusClass = 'status-err';
+  else if (data.status_code >= 500) statusClass = 'status-5xx';
+  else if (data.status_code >= 400) statusClass = 'status-4xx';
+
+  let bodyStr = '';
+  if (data.error) { bodyStr = `<span style="color:var(--danger)">Error: ${data.error}</span>`; }
+  else {
+    try {
+      const parsed = typeof data.response_body === 'string' ? JSON.parse(data.response_body) : data.response_body;
+      bodyStr = syntaxHighlight(JSON.stringify(parsed, null, 2));
+    } catch { bodyStr = escHtml(data.response_body || ''); }
+  }
+  const size = data.size ? `${(data.size/1024).toFixed(1)} KB` : '';
+  panel.innerHTML = `
+    <div class="response-header">
+      <span class="status-badge ${statusClass}">${data.status_code || 'ERR'}</span>
+      <span class="time-badge"><i class="bi bi-stopwatch"></i> ${data.response_time || 0}ms</span>
+      ${size ? `<span class="time-badge"><i class="bi bi-hdd"></i> ${size}</span>` : ''}
+    </div>
+    <div class="response-body">${bodyStr}</div>`;
+}
+
+function syntaxHighlight(json) {
+  return escHtml(json).replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+    let cls = 'color:#7c3aed'; // number
+    if (/^"/.test(match)) cls = /:$/.test(match) ? 'color:#00d4ff' : 'color:#a3e635';
+    else if (/true|false/.test(match)) cls = 'color:#f59e0b';
+    else if (/null/.test(match)) cls = 'color:#ef4444';
+    return `<span style="${cls}">${match}</span>`;
+  });
+}
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ─── ASSERTIONS ──────────────────────────────────────────────────────────────
+function addAssertionRow(containerId, type='', key='', value='') {
+  const c = document.getElementById(containerId);
+  const row = document.createElement('div');
+  row.className = 'assertion-row';
+  row.innerHTML = `
+    <select>
+      <option value="status_eq" ${type==='status_eq'?'selected':''}>Status ==</option>
+      <option value="status_in" ${type==='status_in'?'selected':''}>Status IN</option>
+      <option value="response_time_lt" ${type==='response_time_lt'?'selected':''}>Response Time &lt;</option>
+      <option value="body_contains_key" ${type==='body_contains_key'?'selected':''}>Body has key</option>
+      <option value="body_contains_text" ${type==='body_contains_text'?'selected':''}>Body contains</option>
+      <option value="body_value_eq" ${type==='body_value_eq'?'selected':''}>body[key] ==</option>
+      <option value="no_error" ${type==='no_error'?'selected':''}>No Error</option>
+    </select>
+    <input type="text" placeholder="Key (if needed)" value="${escHtml(key)}">
+    <input type="text" placeholder="Value" value="${escHtml(value)}">
+    <button class="kv-del" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button>`;
+  c.appendChild(row);
+}
+
+function getAssertions(containerId) {
+  const assertions = [];
+  document.querySelectorAll(`#${containerId} .assertion-row`).forEach(row => {
+    const selects = row.querySelectorAll('select');
+    const inputs = row.querySelectorAll('input');
+    assertions.push({ type: selects[0].value, key: inputs[0].value, value: inputs[1].value });
+  });
+  return assertions;
+}
+
+async function saveTestCase() {
+  if (!currentRequestId) { toast('Send a request first', 'error'); return; }
+  const name = document.getElementById('tc-save-name').value.trim();
+  if (!name) { toast('Test case name required', 'error'); return; }
+  const assertions = getAssertions('save-assertions');
+  const res = await fetch(`${BASE}/api/test-cases`, { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ name, request_id: currentRequestId, assertions, collection: document.getElementById('req-collection').value }) });
+  const data = await res.json();
+  if (res.ok && data.id) { toast('Test case saved!', 'success'); document.getElementById('save-assertions').innerHTML = ''; }
+  else toast(data.error || 'Error saving', 'error');
+}
+
+// ─── CHART HELPERS ───────────────────────────────────────────────────────────
+const CHART_COLORS = { cyan:'#00d4ff', green:'#10b981', red:'#ef4444', amber:'#f59e0b', purple:'#7c3aed' };
+function destroyChart(ch) { if (ch) ch.destroy(); }
+function chartOpts() {
+  return { responsive:true, maintainAspectRatio:false,
+    scales:{ x:{ticks:{color:'#4a6080'}}, y:{ticks:{color:'#4a6080'}} },
+    plugins:{ legend:{ labels:{color:'#8899aa'} } } };
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const [analytics, history] = await Promise.all([
+    fetch(`${BASE}/api/analytics`).then(r=>r.json()),
+    fetch(`${BASE}/api/history?limit=6`).then(r=>r.json())
+  ]);
+  document.getElementById('stat-total').textContent = analytics.total_requests;
+  document.getElementById('stat-success').textContent = analytics.success;
+  document.getElementById('stat-failed').textContent = analytics.failed;
+  document.getElementById('stat-avg-time').textContent = analytics.avg_time + 'ms';
+  document.getElementById('stat-tests').textContent = analytics.tests_run;
+  document.getElementById('stat-pass-rate').textContent = (analytics.pass_rate ?? 0) + '%';
+
+  renderAnomalies(analytics.anomalies || []);
+  renderDashCharts(analytics);
+
+  // Recent table
+  const tbody = document.getElementById('recent-tbody');
+  tbody.innerHTML = history.length ? history.map(r => `
+    <tr>
+      <td><span class="method-pill mp-${r.method}">${r.method||'?'}</span></td>
+      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+        <div style="font-size:13px;font-weight:600">${escHtml(r.name||'')}</div>
+        <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)">${escHtml((r.url||'').substring(0,50))}</div>
+      </td>
+      <td>${r.status_code ? `<span class="status-badge ${r.status_code<300?'status-2xx':r.status_code<500?'status-4xx':'status-5xx'}">${r.status_code}</span>` : '<span style="color:var(--text-muted)">ERR</span>'}</td>
+      <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">${r.response_time ? r.response_time+'ms' : '-'}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${timeAgo(r.created_at)}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="text-center" style="color:var(--text-muted);padding:24px">No requests yet</td></tr>';
+
+  // Donut chart
+  if (donutChart) donutChart.destroy();
+  const ctx = document.getElementById('donut-chart').getContext('2d');
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels:['Success','Failed'], datasets:[{ data:[analytics.success, analytics.failed], backgroundColor:['#10b981','#ef4444'], borderWidth:0, hoverOffset:4 }] },
+    options: { responsive:false, plugins:{ legend:{ position:'bottom', labels:{ color:'#8899aa', font:{size:12} } } }, cutout:'70%' }
+  });
+}
+
+function renderAnomalies(anomalies) {
+  const section = document.getElementById('anomaly-section');
+  const list = document.getElementById('anomaly-list');
+  if (!anomalies.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  list.innerHTML = anomalies.map(a => `
+    <div class="anomaly-row">
+      <strong>SLOW</strong> — <span class="method-pill mp-${a.method}">${a.method}</span>
+      <span style="font-family:var(--font-mono);margin-left:6px">${escHtml(a.url)}</span>
+      <span style="float:right;color:var(--danger);font-family:var(--font-mono)">${a.avg_time}ms avg</span>
+    </div>`).join('');
+}
+
+function renderDashCharts(data) {
+  destroyChart(dashLineChart);
+  const times = data.response_times || [];
+  dashLineChart = new Chart(document.getElementById('dash-line-chart').getContext('2d'), {
+    type:'line',
+    data:{ labels: times.map((_,i)=>`Run ${i+1}`), datasets:[{
+      label:'Response Time (ms)', data:times.map(t=>t.time),
+      borderColor:CHART_COLORS.cyan, backgroundColor:'rgba(0,212,255,0.08)', tension:0.35, fill:true, pointRadius:2
+    }]},
+    options: chartOpts()
+  });
+  destroyChart(dash7DayChart);
+  const trend = data.seven_day_trend || [];
+  dash7DayChart = new Chart(document.getElementById('dash-7day-chart').getContext('2d'), {
+    type:'line',
+    data:{ labels: trend.map(d=>d.day), datasets:[
+      { label:'Avg ms', data:trend.map(d=>d.avg_time), borderColor:CHART_COLORS.amber, tension:0.3, yAxisID:'y' },
+      { label:'Requests', data:trend.map(d=>d.total), borderColor:CHART_COLORS.green, tension:0.3, yAxisID:'y1' }
+    ]},
+    options:{ ...chartOpts(), scales:{
+      x:{ticks:{color:'#4a6080'}},
+      y:{position:'left',ticks:{color:'#4a6080'}},
+      y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'#4a6080'}}
+    }}
+  });
+}
+
+// ─── TEST CASES ───────────────────────────────────────────────────────────────
+async function loadTestCases() {
+  const cases = await fetch(`${BASE}/api/test-cases`).then(r=>r.json());
+  const tbody = document.getElementById('test-cases-tbody');
+  const empty = document.getElementById('test-cases-empty');
+  if (!cases.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = cases.map(tc => {
+    const assertions = JSON.parse(tc.assertions||'[]');
+    return `<tr>
+      <td style="font-weight:700">${escHtml(tc.name)}</td>
+      <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">${escHtml(tc.req_name||tc.request_id)}</td>
+      <td><span class="method-pill mp-${tc.method||''}">${tc.method||'?'}</span></td>
+      <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">${assertions.length} assertions</td>
+      <td><span class="coll-badge">${escHtml(tc.collection||'Default')}</span></td>
+      <td><button class="btn-success-soft" style="padding:4px 10px;font-size:11px" onclick="runSingleTest(${tc.id})"><i class="bi bi-play"></i> Run</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function runSingleTest(tcId) {
+  toast('Running test...', 'info');
+  const res = await fetch(`${BASE}/api/test-cases/${tcId}/run`, {method:'POST'});
+  const data = await res.json();
+  if (data.passed !== undefined) {
+    toast(data.passed ? '✓ Test Passed!' : '✗ Test Failed', data.passed ? 'success' : 'error');
+  }
+}
+
+// ─── AUTOMATION ───────────────────────────────────────────────────────────────
+async function loadAutomationPage() {
+  const cases = await fetch(`${BASE}/api/test-cases`).then(r=>r.json());
+  const list = document.getElementById('automation-tc-list');
+  list.innerHTML = cases.length ? cases.map(tc => `
+    <label style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg-0);border-radius:6px;margin-bottom:4px;cursor:pointer;font-size:13px">
+      <input type="checkbox" value="${tc.id}" style="accent-color:var(--accent)">
+      <span style="flex:1">${escHtml(tc.name)}</span>
+      <span class="coll-badge">${escHtml(tc.collection||'Default')}</span>
+    </label>`).join('') : '<div style="color:var(--text-muted);font-size:13px">No test cases found. Create some first.</div>';
+}
+
+async function runBatch() {
+  const checked = [...document.querySelectorAll('#automation-tc-list input[type=checkbox]:checked')].map(c=>parseInt(c.value));
+  document.getElementById('run-batch-btn').innerHTML = '<div class="spinner"></div> Running...';
+  document.getElementById('run-batch-btn').disabled = true;
+  toast('Running batch tests...', 'info');
+  const res = await fetch(`${BASE}/api/batch-run`, { method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ test_case_ids: checked.length ? checked : null, timeout: getTimeoutSec() }) });
+  const data = await res.json();
+  document.getElementById('run-batch-btn').innerHTML = '<i class="bi bi-lightning-charge"></i> Run Batch';
+  document.getElementById('run-batch-btn').disabled = false;
+  document.getElementById('batch-summary').innerHTML = `<span class="badge-pass">${data.passed} PASS</span> <span class="badge-fail" style="margin-left:4px">${data.failed} FAIL</span>`;
+  const area = document.getElementById('batch-results-area');
+  area.innerHTML = data.results.map(r => `
+    <div class="result-item">
+      <div class="result-header" onclick="toggleResult(this)">
+        <span class="${r.passed?'badge-pass':'badge-fail'}">${r.passed?'PASS':'FAIL'}</span>
+        <span class="method-pill mp-${r.method||''}">${r.method||'?'}</span>
+        <span style="flex:1;font-size:13px;font-weight:600">${escHtml(r.test_case)}</span>
+        ${r.status_code ? `<span class="status-badge ${r.status_code<300?'status-2xx':r.status_code<500?'status-4xx':'status-5xx'}">${r.status_code}</span>` : ''}
+        ${r.response_time ? `<span class="time-badge">${r.response_time}ms</span>` : ''}
+        <i class="bi bi-chevron-down" style="color:var(--text-muted)"></i>
+      </div>
+      <div class="result-assertions">
+        ${(r.assertions||[]).map(a=>`<div class="assertion-result"><i class="bi bi-${a.passed?'check-circle':'x-circle'} ai ${a.passed?'pass':'fail'}"></i>${escHtml(a.message)}</div>`).join('')}
+        ${r.error ? `<div style="color:var(--danger);font-size:12px;padding:4px 0">Error: ${escHtml(r.error)}</div>` : ''}
+      </div>
+    </div>`).join('');
+  toast(`Batch done: ${data.passed}/${data.total} passed`, data.failed===0?'success':'error');
+}
+
+function toggleResult(el) {
+  const body = el.nextElementSibling;
+  body.classList.toggle('show');
+}
+
+// ─── ANALYTICS ────────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  const data = await fetch(`${BASE}/api/analytics`).then(r=>r.json());
+  const times = data.response_times || [];
+  destroyChart(lineChart);
+  lineChart = new Chart(document.getElementById('line-chart').getContext('2d'), {
+    type:'line',
+    data:{ labels: times.map((_,i)=>`Run ${i+1}`), datasets:[{
+      label:'Response Time (ms)', data:times.map(t=>t.time),
+      borderColor:CHART_COLORS.cyan, backgroundColor:'rgba(0,212,255,0.08)', tension:0.35, fill:true, pointRadius:3
+    }]},
+    options: chartOpts()
+  });
+
+  destroyChart(statusDistChart);
+  const dist = data.status_distribution || [];
+  statusDistChart = new Chart(document.getElementById('status-dist-chart').getContext('2d'), {
+    type:'bar',
+    data:{ labels: dist.map(s=>String(s.code)), datasets:[{
+      label:'Count', data: dist.map(s=>s.count),
+      backgroundColor:['#10b981','#34d399','#f59e0b','#ef4444','#dc2626'], borderRadius:4
+    }]},
+    options: chartOpts()
+  });
+
+  destroyChart(endpointPieChart);
+  const epf = data.endpoint_pass_fail || [];
+  const totalPass = epf.reduce((s, e) => s + (e.passed || 0), 0);
+  const totalFail = epf.reduce((s, e) => s + (e.failed || 0), 0);
+  endpointPieChart = new Chart(document.getElementById('endpoint-pie-chart').getContext('2d'), {
+    type:'pie',
+    data:{ labels:['Pass','Fail'], datasets:[{
+      data: epf.length ? [totalPass, totalFail] : [0, 0],
+      backgroundColor:['#10b981','#ef4444'], borderWidth:0
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{color:'#8899aa',font:{size:11}} } } }
+  });
+
+  destroyChart(endpointBarChart);
+  const eps = (data.endpoint_avg_times || []).slice(0, 12);
+  endpointBarChart = new Chart(document.getElementById('endpoint-bar-chart').getContext('2d'), {
+    type:'bar',
+    data:{ labels: eps.map(e=>(e.method+' '+e.url).substring(0,40)), datasets:[{
+      label:'Avg ms', data: eps.map(e=>e.avg_time), backgroundColor: eps.map(e=>
+        (data.anomalies||[]).some(a=>a.url===e.url)?'#ef4444':'#00d4ff'), borderRadius:4
+    }]},
+    options:{ ...chartOpts(), indexAxis:'y' }
+  });
+
+  destroyChart(sevenDayChart);
+  const trend = data.seven_day_trend || [];
+  sevenDayChart = new Chart(document.getElementById('seven-day-chart').getContext('2d'), {
+    type:'line',
+    data:{ labels: trend.map(d=>d.day), datasets:[
+      { label:'Success', data:trend.map(d=>d.success), borderColor:CHART_COLORS.green, tension:0.3 },
+      { label:'Total', data:trend.map(d=>d.total), borderColor:CHART_COLORS.cyan, tension:0.3 }
+    ]},
+    options: chartOpts()
+  });
+
+  destroyChart(barChart);
+  const sb = data.status_breakdown || [];
+  barChart = new Chart(document.getElementById('bar-chart').getContext('2d'), {
+    type:'bar',
+    data:{ labels: sb.map(s=>s.code||'ERR'), datasets:[{
+      label:'Count', data:sb.map(s=>s.count),
+      backgroundColor: sb.map(s=>s.code<300?'#10b981':s.code<500?'#ef4444':'#f59e0b'), borderRadius:4
+    }]},
+    options: chartOpts()
+  });
+
+  destroyChart(donutChart2);
+  const tp = data.tests_passed, tf = Math.max(0, data.tests_run - data.tests_passed);
+  donutChart2 = new Chart(document.getElementById('donut-chart2').getContext('2d'), {
+    type:'doughnut',
+    data:{ labels:['Passed','Failed'], datasets:[{ data:[tp, tf], backgroundColor:['#10b981','#ef4444'], borderWidth:0 }] },
+    options:{ responsive:false, plugins:{ legend:{ position:'bottom', labels:{color:'#8899aa',font:{size:11}} } }, cutout:'65%' }
+  });
+
+  const fastest = data.fastest_endpoint;
+  const slowest = data.slowest_endpoint;
+  document.getElementById('analytics-summary').innerHTML = `
+    <div class="row g-3">
+      ${[
+        ['Total Tests Run', data.tests_run, CHART_COLORS.purple],
+        ['Avg Response Time', data.avg_time+'ms', CHART_COLORS.amber],
+        ['Success Rate', (data.success_rate??0)+'%', CHART_COLORS.green],
+        ['Assertion Pass Rate', (data.pass_rate??0)+'%', CHART_COLORS.green],
+        ['Fastest Endpoint', fastest ? `${fastest.method} ${(fastest.url||'').slice(-30)} (${fastest.avg_time}ms)` : '—', CHART_COLORS.cyan],
+        ['Slowest Endpoint', slowest ? `${slowest.method} ${(slowest.url||'').slice(-30)} (${slowest.avg_time}ms)` : '—', CHART_COLORS.red],
+      ].map(([l,v,c])=>`
+        <div class="col-md-4 col-6">
+          <div style="padding:14px;background:var(--bg-0);border-radius:8px;border:1px solid var(--border)">
+            <div style="font-size:16px;font-weight:800;font-family:var(--font-mono);color:${c};word-break:break-all">${escHtml(String(v))}</div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;margin-top:4px">${l}</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  historyData = await fetch(`${BASE}/api/history?limit=100`).then(r=>r.json());
+  renderHistory(historyData);
+}
+function renderHistory(data) {
+  const tbody = document.getElementById('history-tbody');
+  const empty = document.getElementById('history-empty');
+  if (!data.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = data.map(r=>`<tr>
+    <td><span class="method-pill mp-${r.method||''}">${r.method||'?'}</span></td>
+    <td style="font-size:13px;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.name||'')}</td>
+    <td class="url-cell">${escHtml(r.url||'')}</td>
+    <td>${r.status_code ? `<span class="status-badge ${r.status_code<300?'status-2xx':r.status_code<500?'status-4xx':'status-5xx'}">${r.status_code}</span>` : '<span style="color:var(--danger)">ERR</span>'}</td>
+    <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">${r.response_time?r.response_time+'ms':'-'}</td>
+    <td><span class="coll-badge">${escHtml(r.collection||'Default')}</span></td>
+    <td style="font-size:11px;color:var(--text-muted)">${timeAgo(r.created_at)}</td>
+  </tr>`).join('');
+}
+function filterHistory() {
+  const q = document.getElementById('history-search').value.toLowerCase();
+  renderHistory(historyData.filter(r=>(r.url||'').toLowerCase().includes(q)||(r.method||'').toLowerCase().includes(q)||(r.name||'').toLowerCase().includes(q)));
+}
+function exportHistory() {
+  window.location.href = `${BASE}/api/export/csv?limit=500`;
+  toast('Downloading CSV export…', 'success');
+}
+function exportPDF() {
+  window.location.href = `${BASE}/api/export/pdf`;
+  toast('Generating PDF report…', 'info');
+}
+function setupChartRefresh(page) {
+  if (chartRefreshTimer) clearInterval(chartRefreshTimer);
+  if (page === 'dashboard' || page === 'analytics') {
+    chartRefreshTimer = setInterval(() => {
+      const active = document.querySelector('.page.active')?.id?.replace('page-', '');
+      if (active === 'dashboard') loadDashboard();
+      if (active === 'analytics') loadAnalytics();
+    }, 30000);
+  }
+}
+
+// ─── MOCK APIS ────────────────────────────────────────────────────────────────
+const MOCK_ENDPOINTS = [
+  { method:'GET', path:'/mock/health', desc:'Server health check' },
+  { method:'GET', path:'/mock/users', desc:'Get all users' },
+  { method:'GET', path:'/mock/users/1', desc:'Get user by ID' },
+  { method:'POST', path:'/mock/users', desc:'Create new user', body:'{"name":"John Doe","email":"john@test.com"}' },
+  { method:'PUT', path:'/mock/users/1', desc:'Update user', body:'{"name":"Updated Name"}' },
+  { method:'DELETE', path:'/mock/users/2', desc:'Delete user' },
+  { method:'POST', path:'/mock/login', desc:'Login (success)', body:'{"email":"rohan@example.com","password":"password123"}' },
+  { method:'GET', path:'/mock/products', desc:'Get all products' },
+  { method:'GET', path:'/mock/products/1', desc:'Get product by ID' },
+  { method:'POST', path:'/mock/products', desc:'Create product', body:'{"name":"New Product","price":999}' },
+  { method:'PATCH', path:'/mock/products/1', desc:'Partial update product', body:'{"price":75000,"stock":20}' },
+  { method:'GET', path:'/mock/orders', desc:'Get all orders' },
+  { method:'GET', path:'/mock/orders/1', desc:'Get order by ID' },
+  { method:'POST', path:'/mock/orders', desc:'Create order', body:'{"user_id":1,"product_id":2,"quantity":1}' },
+  { method:'GET', path:'/mock/error/400', desc:'400 Bad Request' },
+  { method:'GET', path:'/mock/error/401', desc:'401 Unauthorized' },
+  { method:'GET', path:'/mock/error/403', desc:'403 Forbidden' },
+  { method:'GET', path:'/mock/error/404', desc:'404 Not Found' },
+  { method:'GET', path:'/mock/error/500', desc:'500 Server Error' },
+  { method:'GET', path:'/mock/slow?delay=2', desc:'Slow response (2s)' },
+];
+function renderMockApiPage() {
+  const grid = document.getElementById('mock-api-grid');
+  const groups = { Auth:[], Users:[], Products:[], Orders:[], Errors:[], Other:[] };
+  MOCK_ENDPOINTS.forEach(ep => {
+    if (ep.path.includes('login')) groups.Auth.push(ep);
+    else if (ep.path.includes('user')) groups.Users.push(ep);
+    else if (ep.path.includes('product')) groups.Products.push(ep);
+    else if (ep.path.includes('order')) groups.Orders.push(ep);
+    else if (ep.path.includes('error')) groups.Errors.push(ep);
+    else groups.Other.push(ep);
+  });
+  grid.innerHTML = Object.entries(groups).filter(([,v])=>v.length).map(([name, eps])=>`
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header-custom">${name}</div>
+        <div class="card-body-custom p-2">
+          ${eps.map(ep=>`<div class="mock-endpoint" onclick="loadMockEndpoint('${ep.method}','${ep.path}','${escHtml(ep.body||'')}')">
+            <span class="method-pill mp-${ep.method}">${ep.method}</span>
+            <span class="path">${ep.path}</span>
+            <span class="desc">${ep.desc}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`).join('');
+}
+function renderQuickMocks() {
+  const c = document.getElementById('quick-mocks');
+  c.innerHTML = MOCK_ENDPOINTS.slice(0,10).map(ep=>`
+    <div class="mock-endpoint" onclick="loadMockEndpoint('${ep.method}','${ep.path}','${escHtml(ep.body||'')}')">
+      <span class="method-pill mp-${ep.method}">${ep.method}</span>
+      <span class="path" style="font-size:11px">${ep.path}</span>
+    </div>`).join('');
+}
+function loadMockEndpoint(method, path, body='') {
+  document.getElementById('req-method').value = method;
+  updateMethodColor();
+  document.getElementById('req-url').value = BASE + path;
+  document.getElementById('req-body').value = body || '';
+  document.getElementById('req-name').value = `${method} ${path}`;
+  showPage('tester');
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+function loadSettingsUI() {
+  const s = getSettings();
+  if (s.baseUrl) document.getElementById('setting-baseurl').value = s.baseUrl;
+  if (s.timeout) document.getElementById('setting-timeout').value = s.timeout;
+}
+function saveSettings() {
+  const settings = {
+    baseUrl: document.getElementById('setting-baseurl').value.trim(),
+    timeout: parseInt(document.getElementById('setting-timeout').value, 10) || 15
+  };
+  localStorage.setItem('apitestpro_settings', JSON.stringify(settings));
+  toast('Settings saved (timeout applied to requests)', 'success');
+}
+async function confirmReset() {
+  if (!confirm('Reset ALL data? This cannot be undone.')) return;
+  await fetch(`${BASE}/api/reset`, {method:'POST'});
+  toast('All data reset', 'info'); loadDashboard();
+}
+async function seedDemo() {
+  const res = await fetch(`${BASE}/api/seed-demo`, {method:'POST'});
+  const data = await res.json();
+  toast(`Demo loaded: ${data.requests} requests, ${data.test_cases} test cases`, 'success');
+  loadDashboard();
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function timeAgo(ts) {
+  if (!ts) return '-';
+  const diff = (Date.now() - new Date(ts + (ts.includes('Z') ? '' : 'Z'))) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateMethodColor();
+  loadSettingsUI();
+  loadDashboard();
+  renderQuickMocks();
+  setupChartRefresh('dashboard');
+  addKVRow('headers-kv', 'Content-Type', 'application/json');
+  if (!document.getElementById('setting-baseurl').value)
+    document.getElementById('setting-baseurl').value = BASE;
+});
+</script>
+</body>
+</html>
